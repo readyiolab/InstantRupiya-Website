@@ -1,431 +1,372 @@
-import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
-  Copy,
-  Check,
-  Building2,
-  Smartphone,
   ShieldCheck,
-  FileCheck2,
-  ExternalLink,
-  Info,
-  BadgeCheck,
+  Smartphone,
+  Building2,
+  Loader2,
+  ArrowRight,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 import { ContentPage } from "@/components/site/content-page";
 import { Button } from "@/components/ui/button";
-import { APPLICATION_URL, pageHead } from "@/lib/site-config";
-import { RepaymentCalculator } from "@/components/site/repayment-calculator";
+import { pageHead } from "@/lib/site-config";
+import { publicRepaymentApi } from "@/lib/public-repayment-api";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/repayment")({
   head: () =>
     pageHead(
       "Loan Repayment",
-      "Official loan repayment details for InstantRupiya. Scan & pay via UPI (GPay, PhonePe, Paytm, BHIM) or transfer via NEFT/RTGS/IMPS."
+      "Verify with PAN and OTP, view your InstantRupiya loan details, and repay securely via Easebuzz."
     ),
+  validateSearch: (search: Record<string, unknown>) => ({
+    txnid: typeof search.txnid === "string" ? search.txnid : undefined,
+    status: typeof search.status === "string" ? search.status : undefined,
+  }),
   component: RepaymentPage,
 });
 
-function RepaymentPage() {
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+type Step = "pan" | "otp" | "loans" | "result";
 
-  const handleCopy = (text: string, key: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2500);
+const SESSION_KEY = "ir_public_repayment_token";
+
+function formatInr(value: unknown) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return "—";
+  return `₹${num.toLocaleString("en-IN")}`;
+}
+
+function RepaymentPage() {
+  const search = Route.useSearch();
+  const [step, setStep] = useState<Step>("pan");
+  const [pan, setPan] = useState("");
+  const [otp, setOtp] = useState("");
+  const [lookupSessionId, setLookupSessionId] = useState("");
+  const [mobileMasked, setMobileMasked] = useState("");
+  const [token, setToken] = useState(() =>
+    typeof window !== "undefined" ? sessionStorage.getItem(SESSION_KEY) || "" : ""
+  );
+  const [loans, setLoans] = useState<Array<Record<string, unknown>>>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [receipt, setReceipt] = useState<Record<string, unknown> | null>(null);
+  const [polling, setPolling] = useState(false);
+
+  const activeLoans = useMemo(
+    () => loans.filter((l) => String(l.status) === "disbursed" || Number(l.outstandingAmount) > 0),
+    [loans]
+  );
+
+  useEffect(() => {
+    if (!token) return;
+    sessionStorage.setItem(SESSION_KEY, token);
+  }, [token]);
+
+  useEffect(() => {
+    if (!search.txnid || !token) return;
+    let cancelled = false;
+    setStep("result");
+    setPolling(true);
+    setError("");
+    (async () => {
+      for (let i = 0; i < 12 && !cancelled; i += 1) {
+        try {
+          const data = await publicRepaymentApi.receipt(token, search.txnid!);
+          if (cancelled) return;
+          setReceipt(data as Record<string, unknown>);
+          if (["success", "failed", "initiation_failed"].includes(String(data.status))) {
+            setPolling(false);
+            return;
+          }
+        } catch {
+          // keep polling until timeout
+        }
+        await new Promise((r) => setTimeout(r, 2500));
+      }
+      if (!cancelled) {
+        setPolling(false);
+        setError("Payment status is still confirming. Refresh in a minute or check with support.");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [search.txnid, token]);
+
+  const handlePan = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await publicRepaymentApi.lookupPan(pan.trim().toUpperCase());
+      setLookupSessionId(data.lookupSessionId);
+      setMobileMasked(data.mobileMasked);
+      await publicRepaymentApi.sendOtp(data.lookupSessionId);
+      setStep("otp");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "PAN lookup failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleOtp = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const data = await publicRepaymentApi.verifyOtp(lookupSessionId, otp.trim());
+      setToken(data.repaymentToken);
+      const loanData = await publicRepaymentApi.listLoans(data.repaymentToken);
+      setLoans(loanData.loans || []);
+      setStep("loans");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "OTP verification failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handlePay = async (loan: Record<string, unknown>) => {
+    const repaymentId = Number((loan.nextEmi as { repaymentId?: number } | null)?.repaymentId);
+    const applicationId = Number(loan.applicationId);
+    if (!token || !repaymentId || !applicationId) {
+      setError("No open EMI available for online payment on this loan.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const data = await publicRepaymentApi.pay(token, {
+        applicationId,
+        repaymentId,
+        mode: "full",
+      });
+      if (!data.paymentUrl) throw new Error("Payment URL missing");
+      // Persist txn for return path; success is only confirmed via receipt API.
+      sessionStorage.setItem("ir_public_repayment_txnid", data.txnid);
+      window.location.href = data.paymentUrl;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start payment");
+      setBusy(false);
     }
   };
 
   return (
     <ContentPage
       title="Loan Repayment"
-      intro="Make your EMI and loan repayments quickly and securely using official UPI QR codes or direct Bank Transfer."
+      intro="Verify with your PAN and OTP, review loan details, then pay securely online. Success is confirmed only after our server verifies the payment."
       apply={false}
     >
-      <div className="space-y-16">
-        {/* ========================================================================= */}
-        {/* 1. UPI PAYMENT SECTION                                                   */}
-        {/* ========================================================================= */}
-        <div className="rounded-3xl border border-border/80 bg-card p-6 sm:p-10 shadow-sm">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
-              <Smartphone className="h-3.5 w-3.5" />
-              UPI Payment
-            </div>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-secondary">
-              Scan &amp; Pay via UPI
-            </h2>
-            <p className="mt-2 text-sm sm:text-base leading-relaxed text-muted-foreground">
-              Scan any of the QR codes below using any UPI app like GPay, PhonePe, Paytm, or BHIM. You can also copy the UPI ID and pay manually.
-            </p>
-          </div>
-
-          {/* QR Cards Grid */}
-          <div className="mt-8 grid gap-8 md:grid-cols-2">
-            {/* QR CODE 1 */}
-            <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-emerald-500/20 bg-emerald-500/5 p-6 transition-all hover:border-emerald-500/40 hover:shadow-md">
-              <div className="absolute right-4 top-4">
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-xs">
-                  <BadgeCheck className="h-3 w-3" />
-                  Primary
-                </span>
-              </div>
-
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-400">
-                  QR CODE 1
-                </p>
-                <h3 className="mt-1 text-lg font-bold text-secondary">
-                  Primary repayment UPI ID
-                </h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Bank of Baroda BHIM Baroda Pay
-                </p>
-
-                {/* QR Image Box */}
-                <div className="mt-5 flex justify-center">
-                  <div className="overflow-hidden rounded-xl border border-emerald-200/80 bg-white p-3 shadow-xs dark:border-emerald-900/50">
-                    <img
-                      src="/2.jpeg"
-                      alt="QR CODE 1 UPI QR Code"
-                      className="h-64 sm:h-72 w-auto max-w-full object-contain rounded-lg"
-                      loading="eager"
-                    />
-                  </div>
-                </div>
-
-                {/* UPI ID Display & Copy */}
-                <div className="mt-5">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    UPI ID
-                  </label>
-                  <div className="mt-1 flex items-center justify-between gap-2 rounded-xl border border-emerald-300/60 bg-white px-3.5 py-2.5 shadow-2xs dark:border-emerald-900/40 dark:bg-card">
-                    <span className="font-mono text-sm sm:text-base font-bold text-secondary break-all">
-                      akmef70147219@barodampay
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleCopy("akmef70147219@barodampay", "upi1")}
-                      className="shrink-0 h-8 gap-1.5 rounded-lg border-emerald-300 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300"
-                    >
-                      {copiedKey === "upi1" ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-emerald-600" />
-                          <span className="text-xs font-semibold">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          <span className="text-xs font-semibold">Copy</span>
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-lg bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-900 dark:text-emerald-300">
-                <span className="font-semibold">Notice:</span> After payment, please share the screenshot with our support team for faster processing.
-              </div>
-            </div>
-
-            {/* QR CODE 2 */}
-            <div className="relative flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-sky-500/20 bg-sky-500/5 p-6 transition-all hover:border-sky-500/40 hover:shadow-md">
-              <div className="absolute right-4 top-4">
-                <span className="inline-flex items-center gap-1 rounded-full bg-sky-600 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white shadow-xs">
-                  <BadgeCheck className="h-3 w-3" />
-                  Alternate
-                </span>
-              </div>
-
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-400">
-                  QR CODE 2
-                </p>
-                <h3 className="mt-1 text-lg font-bold text-secondary">
-                  Alternate repayment UPI ID
-                </h3>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Paytm Accepted Here
-                </p>
-
-                {/* QR Image Box */}
-                <div className="mt-5 flex justify-center">
-                  <div className="overflow-hidden rounded-xl border border-sky-200/80 bg-white p-3 shadow-xs dark:border-sky-900/50">
-                    <img
-                      src="/1.png"
-                      alt="QR CODE 2 UPI QR Code"
-                      className="h-64 sm:h-72 w-auto max-w-full object-contain rounded-lg"
-                      loading="eager"
-                    />
-                  </div>
-                </div>
-
-                {/* UPI ID Display & Copy */}
-                <div className="mt-5">
-                  <label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                    UPI ID
-                  </label>
-                  <div className="mt-1 flex items-center justify-between gap-2 rounded-xl border border-sky-300/60 bg-white px-3.5 py-2.5 shadow-2xs dark:border-sky-900/40 dark:bg-card">
-                    <span className="font-mono text-sm sm:text-base font-bold text-secondary break-all">
-                      paytmqr138mma7vyj@paytm
-                    </span>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => handleCopy("paytmqr138mma7vyj@paytm", "upi2")}
-                      className="shrink-0 h-8 gap-1.5 rounded-lg border-sky-300 text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-300"
-                    >
-                      {copiedKey === "upi2" ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-sky-600" />
-                          <span className="text-xs font-semibold">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          <span className="text-xs font-semibold">Copy</span>
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-lg bg-sky-500/10 p-3 text-xs leading-relaxed text-sky-900 dark:text-sky-300">
-                <span className="font-semibold">Notice:</span> After payment, please share the screenshot with our support team for faster processing.
-              </div>
-            </div>
-          </div>
-
-          {/* Works with all UPI apps bar */}
-          <div className="mt-8 rounded-2xl border border-border bg-muted/30 p-5">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground text-center sm:text-left">
-              Works with all UPI apps:
-            </p>
-            <div className="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-              {[
-                { name: "GPay", color: "text-blue-600 bg-blue-50 border-blue-200 dark:bg-blue-950/40 dark:border-blue-900" },
-                { name: "PhonePe", color: "text-purple-600 bg-purple-50 border-purple-200 dark:bg-purple-950/40 dark:border-purple-900" },
-                { name: "Paytm", color: "text-sky-600 bg-sky-50 border-sky-200 dark:bg-sky-950/40 dark:border-sky-900" },
-                { name: "BHIM", color: "text-orange-600 bg-orange-50 border-orange-200 dark:bg-orange-950/40 dark:border-orange-900" },
-                { name: "Amazon Pay", color: "text-amber-700 bg-amber-50 border-amber-200 dark:bg-amber-950/40 dark:border-amber-900" },
-              ].map((app) => (
+      <div className="space-y-10">
+        <div className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {[
+              { id: "pan", label: "PAN" },
+              { id: "otp", label: "OTP" },
+              { id: "loans", label: "Loans" },
+              { id: "result", label: "Status" },
+            ].map((s, i) => (
+              <span key={s.id} className="inline-flex items-center gap-2">
                 <span
-                  key={app.name}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold shadow-2xs ${app.color}`}
+                  className={cn(
+                    "rounded-full px-2.5 py-1",
+                    step === s.id ? "bg-primary text-primary-foreground" : "bg-muted"
+                  )}
                 >
-                  <Smartphone className="h-3 w-3" />
-                  {app.name}
+                  {s.label}
                 </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* 2. BANK TRANSFER SECTION                                                 */}
-        {/* ========================================================================= */}
-        <div className="rounded-3xl border border-border/80 bg-card p-6 sm:p-10 shadow-sm">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
-              <Building2 className="h-3.5 w-3.5" />
-              Bank Transfer
-            </div>
-            <h2 className="mt-3 text-2xl sm:text-3xl font-extrabold text-secondary">
-              Pay via Bank Transfer
-            </h2>
-            <p className="mt-2 text-sm sm:text-base leading-relaxed text-muted-foreground">
-              Use the following bank details to make an NEFT, RTGS, or IMPS transfer. Please use your loan/application ID as the payment reference.
-            </p>
-          </div>
-
-          <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-card to-muted/20 shadow-xs">
-            {/* Header sub-card */}
-            <div className="border-b border-border bg-secondary/5 px-6 py-4 sm:flex sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                  InstantRupiya Financial Services
-                </p>
-                <h3 className="text-lg font-extrabold text-secondary mt-0.5">
-                  Official Repayment Account
-                </h3>
-              </div>
-              <span className="mt-2 sm:mt-0 inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                Verified Current Account
+                {i < 3 && <ArrowRight className="h-3 w-3 opacity-40" />}
               </span>
-            </div>
-
-            {/* Details Grid */}
-            <div className="grid gap-4 p-6 sm:grid-cols-2 lg:grid-cols-3">
-              {/* Account Name */}
-              <div className="rounded-xl border border-border bg-background/60 p-4">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Account Name
-                </span>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <p className="text-base font-bold text-secondary">Aarsh Fincon Limited</p>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => handleCopy("Aarsh Fincon Limited", "accName")}
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                    title="Copy Account Name"
-                  >
-                    {copiedKey === "accName" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Account Number */}
-              <div className="rounded-xl border border-border bg-background/60 p-4">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Account Number
-                </span>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <p className="font-mono text-base font-bold tracking-wider text-secondary">
-                    16200500005219
-                  </p>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => handleCopy("16200500005219", "accNum")}
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                    title="Copy Account Number"
-                  >
-                    {copiedKey === "accNum" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {/* IFSC Code */}
-              <div className="rounded-xl border border-border bg-background/60 p-4">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  IFSC Code
-                </span>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <p className="font-mono text-base font-bold tracking-wider text-secondary">
-                    BARB0UDARAJ
-                  </p>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => handleCopy("BARB0UDARAJ", "ifsc")}
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                    title="Copy IFSC Code"
-                  >
-                    {copiedKey === "ifsc" ? (
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Bank Name */}
-              <div className="rounded-xl border border-border bg-background/60 p-4">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Bank Name
-                </span>
-                <p className="mt-1.5 text-base font-bold text-secondary">
-                  Bank Of Baroda
-                </p>
-              </div>
-
-              {/* Branch */}
-              <div className="rounded-xl border border-border bg-background/60 p-4">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Branch
-                </span>
-                <p className="mt-1.5 text-base font-bold text-secondary">
-                  Market Yard
-                </p>
-              </div>
-
-              {/* Account Type */}
-              <div className="rounded-xl border border-border bg-background/60 p-4">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  Account Type
-                </span>
-                <p className="mt-1.5 text-base font-bold text-secondary">
-                  Current Account
-                </p>
-              </div>
-            </div>
-
-            {/* Guidance banner */}
-            <div className="border-t border-border bg-amber-500/10 px-6 py-4 text-xs leading-relaxed text-amber-950 dark:text-amber-300">
-              <span className="font-bold uppercase tracking-wide">Important Note:</span> Please use your{" "}
-              <strong className="underline">loan/application ID</strong> as the payment reference or narration. After payment, please share the screenshot and UTR with our support team for faster processing.
-            </div>
-          </div>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* 3. VERIFIED PAYMENT ADVISORY & PORTAL ACCESS                             */}
-        {/* ========================================================================= */}
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                <ShieldCheck className="h-4 w-4" />
-                Security Guidelines
-              </div>
-              <h3 className="mt-2 text-xl font-bold text-secondary">
-                Pay Only to Official Accounts
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Always ensure repayments are made only to <strong>Aarsh Fincon Limited</strong>. InstantRupiya will never ask you to transfer funds to any personal individual bank account or share your UPI PIN / OTP.
-              </p>
-            </div>
-            <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-              <Info className="h-4 w-4 shrink-0 text-primary" />
-              Receipts are issued immediately upon credit confirmation.
-            </div>
+            ))}
           </div>
 
-          <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 flex flex-col justify-between">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-                <FileCheck2 className="h-4 w-4" />
-                Track Your Loan Status
-              </div>
-              <h3 className="mt-2 text-xl font-bold text-secondary">
-                Check Real-Time Balance
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Log into your InstantRupiya customer dashboard to view your repayment schedule, outstanding balance, download NOCs, and see payment clearance updates.
-              </p>
+          {error && (
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
-            <div className="mt-6">
-              <Button asChild size="lg" className="w-full sm:w-auto h-11 rounded-full gap-2">
-                <a href={APPLICATION_URL} target="_blank" rel="noopener noreferrer">
-                  Open Loan Portal
-                  <ExternalLink className="h-4 w-4" />
-                </a>
+          )}
+
+          {step === "pan" && (
+            <div className="mt-6 max-w-md space-y-4">
+              <label className="block text-sm font-medium text-secondary">
+                Enter PAN linked to your loan
+                <input
+                  value={pan}
+                  onChange={(e) => setPan(e.target.value.toUpperCase())}
+                  maxLength={10}
+                  placeholder="ABCDE1234F"
+                  className="mt-2 h-11 w-full rounded-xl border bg-background px-3 font-mono tracking-wider uppercase"
+                />
+              </label>
+              <Button
+                className="h-11 rounded-full px-6"
+                disabled={busy || pan.trim().length !== 10}
+                onClick={handlePan}
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Continue"}
               </Button>
             </div>
+          )}
+
+          {step === "otp" && (
+            <div className="mt-6 max-w-md space-y-4">
+              <p className="text-sm text-muted-foreground">
+                OTP sent to registered mobile <strong className="text-secondary">{mobileMasked}</strong>
+              </p>
+              <label className="block text-sm font-medium text-secondary">
+                Enter OTP
+                <input
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric"
+                  maxLength={6}
+                  className="mt-2 h-11 w-full rounded-xl border bg-background px-3 font-mono tracking-[0.3em]"
+                />
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  className="h-11 rounded-full px-6"
+                  disabled={busy || otp.length < 4}
+                  onClick={handleOtp}
+                >
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verify OTP"}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-11 rounded-full"
+                  disabled={busy}
+                  onClick={() => handlePan()}
+                >
+                  Resend OTP
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {step === "loans" && (
+            <div className="mt-6 space-y-4">
+              {activeLoans.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  No active loans found for this PAN. Bank transfer / UPI options remain available below.
+                </p>
+              ) : (
+                activeLoans.map((loan) => (
+                  <div
+                    key={String(loan.applicationId)}
+                    className="rounded-2xl border border-border/70 bg-background/60 p-5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                          {String(loan.applicationRef || loan.loanAccountNumber || loan.applicationId)}
+                        </p>
+                        <h3 className="mt-1 text-lg font-bold text-secondary">
+                          {String(loan.customerName || "Loan account")}
+                        </h3>
+                        <p className="mt-1 text-sm text-muted-foreground capitalize">
+                          Status: {String(loan.status || "").replace(/_/g, " ")}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-muted-foreground">Outstanding</p>
+                        <p className="text-xl font-extrabold text-secondary">
+                          {formatInr(loan.outstandingAmount)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-4 grid gap-2 text-sm sm:grid-cols-3">
+                      <div>
+                        <p className="text-xs text-muted-foreground">Loan amount</p>
+                        <p className="font-semibold">{formatInr(loan.loanAmount)}</p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Next EMI</p>
+                        <p className="font-semibold">
+                          {loan.nextEmi
+                            ? formatInr((loan.nextEmi as { amount?: number }).amount)
+                            : "—"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs text-muted-foreground">Due / overdue</p>
+                        <p className="font-semibold">{formatInr(loan.overdueAmount)}</p>
+                      </div>
+                    </div>
+                    <Button
+                      className="mt-5 h-11 rounded-full px-6"
+                      disabled={busy || !loan.nextEmi}
+                      onClick={() => handlePay(loan)}
+                    >
+                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Pay Now"}
+                    </Button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {step === "result" && (
+            <div className="mt-6 max-w-lg space-y-3">
+              {polling && (
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Confirming payment with the bank…
+                </div>
+              )}
+              {receipt && String(receipt.status) === "success" && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
+                  <div className="flex items-center gap-2 text-emerald-700">
+                    <CheckCircle2 className="h-5 w-5" />
+                    <h3 className="font-bold">Payment successful</h3>
+                  </div>
+                  <p className="mt-2 text-sm text-emerald-900">
+                    Amount {formatInr(receipt.amount)} · Txn {String(receipt.txnid)}
+                  </p>
+                </div>
+              )}
+              {receipt && String(receipt.status) !== "success" && !polling && (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+                  Payment status: <strong>{String(receipt.status)}</strong>. If money was
+                  deducted, it will reflect after bank confirmation.
+                </div>
+              )}
+              <Button asChild variant="outline" className="rounded-full">
+                <Link to="/repayment">Start another repayment</Link>
+              </Button>
+            </div>
+          )}
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2">
+          <div className="rounded-3xl border p-6">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+              <Smartphone className="h-3.5 w-3.5" />
+              Alternate UPI
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Prefer QR / UPI? Use the offline repayment channels shared by collections, or
+              contact support after attempting Pay Now above.
+            </p>
+          </div>
+          <div className="rounded-3xl border p-6">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+              <Building2 className="h-3.5 w-3.5" />
+              Bank transfer
+            </div>
+            <p className="mt-2 text-sm text-muted-foreground">
+              NEFT / IMPS details are shared on request. Always include your loan account number
+              in the transfer remarks.
+            </p>
           </div>
         </div>
 
-        {/* EMI Calculator */}
-        <RepaymentCalculator />
+        <div className="flex items-start gap-2 rounded-2xl border border-border/60 bg-muted/30 p-4 text-sm text-muted-foreground">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          Online payments are processed by Easebuzz. Browser redirects alone never mark a loan
+          paid — InstantRupiya confirms status from the payment gateway callback.
+        </div>
       </div>
     </ContentPage>
   );

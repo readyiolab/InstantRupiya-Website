@@ -161,6 +161,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
             </div>
           </nav>
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <Button
+              asChild
+              variant="outline"
+              className="h-9 rounded-full border-primary px-3 text-xs font-semibold text-secondary sm:hidden"
+            >
+              <Link to="/repayment">Repay</Link>
+            </Button>
             <ApplyButton className="h-9 px-3 text-xs sm:h-11 sm:px-5 sm:text-sm font-semibold" />
             <Button
               asChild
