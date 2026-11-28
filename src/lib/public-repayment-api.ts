@@ -30,7 +30,18 @@ async function getJson<T>(path: string, token?: string | null) {
   return json.data as T;
 }
 
+export type CompanyPaymentInfo = {
+  bankName: string;
+  accountName: string;
+  accountNumber: string;
+  ifscCode: string;
+  branchName: string;
+  upiId: string;
+};
+
 export const publicRepaymentApi = {
+  getCompanyPaymentInfo: () =>
+    getJson<CompanyPaymentInfo>("/public/repayment/company-payment-info"),
   lookupPan: (pan: string) =>
     postJson<{ lookupSessionId: string; mobileMasked: string; customerNameMasked: string }>(
       "/public/repayment/pan/lookup",

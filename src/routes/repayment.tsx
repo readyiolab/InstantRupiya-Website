@@ -8,18 +8,23 @@ import {
   ArrowRight,
   CheckCircle2,
   AlertCircle,
+  Copy,
+  Check,
 } from "lucide-react";
 import { ContentPage } from "@/components/site/content-page";
 import { Button } from "@/components/ui/button";
 import { pageHead } from "@/lib/site-config";
-import { publicRepaymentApi } from "@/lib/public-repayment-api";
+import {
+  publicRepaymentApi,
+  type CompanyPaymentInfo,
+} from "@/lib/public-repayment-api";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/repayment")({
   head: () =>
     pageHead(
       "Loan Repayment",
-      "Verify with PAN and OTP, view your InstantRupiya loan details, and repay securely via Easebuzz."
+      "Pay InstantRupiya via UPI QR or bank transfer, or verify with PAN and OTP to repay online."
     ),
   validateSearch: (search: Record<string, unknown>) => ({
     txnid: typeof search.txnid === "string" ? search.txnid : undefined,
@@ -38,6 +43,106 @@ function formatInr(value: unknown) {
   return `₹${num.toLocaleString("en-IN")}`;
 }
 
+function CopyField({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  if (!value) return null;
+  return (
+    <div className="flex items-start justify-between gap-3 rounded-xl border border-border/70 bg-background/70 px-3 py-2.5">
+      <div className="min-w-0">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {label}
+        </p>
+        <p className="mt-0.5 break-all font-semibold text-secondary">{value}</p>
+      </div>
+      <button
+        type="button"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border/80 text-muted-foreground hover:bg-muted"
+        aria-label={`Copy ${label}`}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(value);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1600);
+          } catch {
+            /* ignore */
+          }
+        }}
+      >
+        {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+      </button>
+    </div>
+  );
+}
+
+function CompanyPayBlock({ info }: { info: CompanyPaymentInfo | null }) {
+  return (
+    <div className="rounded-3xl border border-primary/20 bg-card p-6 sm:p-8 shadow-sm">
+      <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+        <Smartphone className="h-3.5 w-3.5" />
+        Pay by UPI or bank transfer
+      </div>
+      <h2 className="mt-2 text-xl font-bold tracking-tight text-secondary sm:text-2xl">
+        Scan QR or transfer directly
+      </h2>
+      <p className="mt-1.5 max-w-2xl text-sm text-muted-foreground">
+        Use either QR below, or pay to our UPI ID / bank account. Always put your loan account
+        number in the transfer remarks.
+      </p>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <figure className="rounded-2xl border border-border/70 bg-white p-3 text-center">
+            <img
+              src="/1.png"
+              alt="InstantRupiya repayment QR code 1"
+              className="mx-auto h-auto w-full max-w-[200px] object-contain"
+              loading="eager"
+            />
+            <figcaption className="mt-2 text-xs font-medium text-muted-foreground">QR 1</figcaption>
+          </figure>
+          <figure className="rounded-2xl border border-border/70 bg-white p-3 text-center">
+            <img
+              src="/2.jpeg"
+              alt="InstantRupiya repayment QR code 2"
+              className="mx-auto h-auto w-full max-w-[200px] object-contain"
+              loading="eager"
+            />
+            <figcaption className="mt-2 text-xs font-medium text-muted-foreground">QR 2</figcaption>
+          </figure>
+        </div>
+
+        <div className="space-y-3">
+          {!info ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading account details…
+            </div>
+          ) : (
+            <>
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+                <Building2 className="h-3.5 w-3.5" />
+                Account details
+              </div>
+              <CopyField label="UPI ID" value={info.upiId} />
+              <CopyField label="Account name" value={info.accountName} />
+              <CopyField label="Bank" value={info.bankName} />
+              <CopyField label="Account number" value={info.accountNumber} />
+              <CopyField label="IFSC" value={info.ifscCode} />
+              {info.branchName ? <CopyField label="Branch" value={info.branchName} /> : null}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RepaymentPage() {
   const search = Route.useSearch();
   const [step, setStep] = useState<Step>("pan");
@@ -53,11 +158,36 @@ function RepaymentPage() {
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<Record<string, unknown> | null>(null);
   const [polling, setPolling] = useState(false);
+  const [companyInfo, setCompanyInfo] = useState<CompanyPaymentInfo | null>(null);
 
   const activeLoans = useMemo(
     () => loans.filter((l) => String(l.status) === "disbursed" || Number(l.outstandingAmount) > 0),
     [loans]
   );
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await publicRepaymentApi.getCompanyPaymentInfo();
+        if (!cancelled) setCompanyInfo(data);
+      } catch {
+        if (!cancelled) {
+          setCompanyInfo({
+            bankName: "Bank of Baroda",
+            accountName: "Aarsh Fincon Limited",
+            accountNumber: "16200500005219",
+            ifscCode: "BARB0UDARAJ",
+            branchName: "Market Yard",
+            upiId: "akmef70147219@barodampay",
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!token) return;
@@ -143,7 +273,6 @@ function RepaymentPage() {
         mode: "full",
       });
       if (!data.paymentUrl) throw new Error("Payment URL missing");
-      // Persist txn for return path; success is only confirmed via receipt API.
       sessionStorage.setItem("ir_public_repayment_txnid", data.txnid);
       window.location.href = data.paymentUrl;
     } catch (err) {
@@ -155,12 +284,22 @@ function RepaymentPage() {
   return (
     <ContentPage
       title="Loan Repayment"
-      intro="Verify with your PAN and OTP, review loan details, then pay securely online. Success is confirmed only after our server verifies the payment."
+      intro="Pay with UPI QR or bank transfer using the details below, or verify with PAN and OTP to pay online. Online success is confirmed only after our server verifies the payment."
       apply={false}
     >
       <div className="space-y-10">
+        <CompanyPayBlock info={companyInfo} />
+
         <div className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 shadow-sm">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            Or pay online
+          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Verify with PAN and OTP, then pay securely via Easebuzz.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             {[
               { id: "pan", label: "PAN" },
               { id: "otp", label: "OTP" },
@@ -249,7 +388,8 @@ function RepaymentPage() {
             <div className="mt-6 space-y-4">
               {activeLoans.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No active loans found for this PAN. Bank transfer / UPI options remain available below.
+                  No active loans found for this PAN. You can still pay using the UPI QR or bank
+                  details above.
                 </p>
               ) : (
                 activeLoans.map((loan) => (
@@ -339,33 +479,11 @@ function RepaymentPage() {
           )}
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-3xl border p-6">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-              <Smartphone className="h-3.5 w-3.5" />
-              Alternate UPI
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Prefer QR / UPI? Use the offline repayment channels shared by collections, or
-              contact support after attempting Pay Now above.
-            </p>
-          </div>
-          <div className="rounded-3xl border p-6">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
-              <Building2 className="h-3.5 w-3.5" />
-              Bank transfer
-            </div>
-            <p className="mt-2 text-sm text-muted-foreground">
-              NEFT / IMPS details are shared on request. Always include your loan account number
-              in the transfer remarks.
-            </p>
-          </div>
-        </div>
-
         <div className="flex items-start gap-2 rounded-2xl border border-border/60 bg-muted/30 p-4 text-sm text-muted-foreground">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-          Online payments are processed by Easebuzz. Browser redirects alone never mark a loan
-          paid — InstantRupiya confirms status from the payment gateway callback.
+          You can pay by UPI/QR/bank transfer above, or online via Easebuzz. Browser redirects
+          alone never mark a loan paid — InstantRupiya confirms online status from the payment
+          gateway callback.
         </div>
       </div>
     </ContentPage>
