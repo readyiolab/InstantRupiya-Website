@@ -58,7 +58,10 @@ export const publicRepaymentApi = {
       { lookupSessionId, otp }
     ),
   listLoans: (token: string) =>
-    getJson<{ loans: Array<Record<string, unknown>> }>("/public/repayment/loans", token),
+    getJson<{ loans: Array<Record<string, unknown>>; onlinePaymentEnabled?: boolean }>(
+      "/public/repayment/loans",
+      token
+    ),
   pay: (
     token: string,
     body: { applicationId: number; repaymentId: number; mode?: string; amount?: number }

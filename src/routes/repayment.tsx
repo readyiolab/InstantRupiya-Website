@@ -154,6 +154,7 @@ function RepaymentPage() {
     typeof window !== "undefined" ? sessionStorage.getItem(SESSION_KEY) || "" : ""
   );
   const [loans, setLoans] = useState<Array<Record<string, unknown>>>([]);
+  const [onlinePaymentEnabled, setOnlinePaymentEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [receipt, setReceipt] = useState<Record<string, unknown> | null>(null);
@@ -249,6 +250,7 @@ function RepaymentPage() {
       setToken(data.repaymentToken);
       const loanData = await publicRepaymentApi.listLoans(data.repaymentToken);
       setLoans(loanData.loans || []);
+      setOnlinePaymentEnabled(Boolean(loanData.onlinePaymentEnabled));
       setStep("loans");
     } catch (err) {
       setError(err instanceof Error ? err.message : "OTP verification failed");
@@ -293,10 +295,11 @@ function RepaymentPage() {
         <div className="rounded-3xl border border-border/80 bg-card p-6 sm:p-8 shadow-sm">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
             <ShieldCheck className="h-3.5 w-3.5" />
-            Or pay online
+            Look up your loan
           </div>
           <p className="mt-2 text-sm text-muted-foreground">
-            Verify with PAN and OTP, then pay securely via Easebuzz.
+            Verify with PAN and OTP to see outstanding amounts
+            {onlinePaymentEnabled ? ", then pay securely via Easebuzz." : ". Use UPI / QR / bank transfer above to pay."}
           </p>
 
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -434,13 +437,19 @@ function RepaymentPage() {
                         <p className="font-semibold">{formatInr(loan.overdueAmount)}</p>
                       </div>
                     </div>
-                    <Button
-                      className="mt-5 h-11 rounded-full px-6"
-                      disabled={busy || !loan.nextEmi}
-                      onClick={() => handlePay(loan)}
-                    >
-                      {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Pay Now"}
-                    </Button>
+                    {onlinePaymentEnabled ? (
+                      <Button
+                        className="mt-5 h-11 rounded-full px-6"
+                        disabled={busy || !loan.nextEmi}
+                        onClick={() => handlePay(loan)}
+                      >
+                        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Pay Now"}
+                      </Button>
+                    ) : (
+                      <p className="mt-5 rounded-xl border border-border/70 bg-muted/40 px-3.5 py-3 text-sm text-muted-foreground">
+                        Use UPI / QR / bank transfer above — card/UPI checkout is not available yet.
+                      </p>
+                    )}
                   </div>
                 ))
               )}
