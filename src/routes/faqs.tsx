@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ContentPage, InfoBlock } from "@/components/site/content-page";
-import { pageHead } from "@/lib/site-config";
+import { breadcrumbSchema, pageHead } from "@/lib/site-config";
 import { ApplyButton } from "@/components/site/site-shell";
 import { StructuredData } from "@/components/site/structured-data";
 
@@ -48,12 +48,20 @@ function Page() {
     <StructuredData
       data={{
         "@context": "https://schema.org",
-        "@type": "FAQPage",
-        mainEntity: faqs.map(({ question, answer }) => ({
-          "@type": "Question",
-          name: question,
-          acceptedAnswer: { "@type": "Answer", text: answer },
-        })),
+        "@graph": [
+          {
+            "@type": "FAQPage",
+            mainEntity: faqs.map(({ question, answer }) => ({
+              "@type": "Question",
+              name: question,
+              acceptedAnswer: { "@type": "Answer", text: answer },
+            })),
+          },
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Frequently Asked Questions", path: "/faqs" },
+          ]),
+        ],
       }}
     />
     <ContentPage

@@ -8,7 +8,8 @@ import howItWorks from "@/assets/how-it-works.webp";
 import personalLoan from "@/assets/personal-loan.webp";
 import { PageExperience } from "@/components/site/page-experience";
 import { TypedText } from "@/components/site/typed-text";
-import { pageHead } from "@/lib/site-config";
+import { StructuredData } from "@/components/site/structured-data";
+import { pageHead, SITE_URL } from "@/lib/site-config";
 
 export const Route = createFileRoute("/")({
   head: () => pageHead(
@@ -42,6 +43,53 @@ const guides = [
 function Index() {
   return (
     <div>
+      <StructuredData
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebPage",
+              "@id": `${SITE_URL}/#webpage`,
+              url: `${SITE_URL}/`,
+              name: "Instant Personal Loans up to ₹2.5 Lakh — InstantRupiya",
+              description:
+                "Explore personal loans from ₹10,000 to ₹2,50,000 through InstantRupiya, operated under Aarsh Fincon Limited (RBI-registered NBFC B-10.00119).",
+              isPartOf: { "@id": `${SITE_URL}/#website` },
+              about: { "@id": `${SITE_URL}/#organization` },
+              inLanguage: "en-IN",
+            },
+            {
+              "@type": "LoanOrCredit",
+              name: "InstantRupiya Personal Loan",
+              description:
+                "Online unsecured personal loans from ₹10,000 to ₹2,50,000 for salaried Indian professionals under Aarsh Fincon Limited (RBI-registered NBFC, Reg. No. B-10.00119).",
+              url: `${SITE_URL}/personal-loan`,
+              provider: { "@id": `${SITE_URL}/#organization` },
+              areaServed: { "@type": "Country", name: "India" },
+              currency: "INR",
+              amount: {
+                "@type": "MonetaryAmount",
+                currency: "INR",
+                minValue: 10000,
+                maxValue: 250000,
+              },
+              loanType: "Personal Loan",
+            },
+            {
+              "@type": "HowTo",
+              name: "How to apply for a personal loan on InstantRupiya",
+              description:
+                "Complete your online personal loan application in three steps on InstantRupiya.",
+              step: steps.map((s, idx) => ({
+                "@type": "HowToStep",
+                position: idx + 1,
+                name: s.t,
+                text: s.d,
+              })),
+            },
+          ],
+        }}
+      />
       <section className="photo-hero relative isolate overflow-hidden text-primary-foreground">
         <img src={hero} alt="A couple planning their next purchase together" width={1536} height={864} className="absolute inset-0 -z-20 h-full w-full object-cover"/><div className="hero-shade absolute inset-0 -z-10"/>
         <div className="hero-copy mx-auto max-w-7xl px-6 py-14 md:py-20">

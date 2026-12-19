@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ContentPage, InfoBlock } from "@/components/site/content-page";
-import { pageHead } from "@/lib/site-config";
+import { breadcrumbSchema, pageHead, SITE_URL } from "@/lib/site-config";
+import { StructuredData } from "@/components/site/structured-data";
 
 export const Route = createFileRoute("/grievance-redressal")({
   head: () => pageHead("Grievance Redressal", "Official Grievance Redressal Mechanism for InstantRupiya (Aarsh Fincon Limited)."),
@@ -9,6 +10,25 @@ export const Route = createFileRoute("/grievance-redressal")({
 
 function Page() {
   return (
+    <>
+    <StructuredData
+      data={{
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "ContactPage",
+            url: `${SITE_URL}/grievance-redressal`,
+            name: "Grievance Redressal — InstantRupiya",
+            about: { "@id": `${SITE_URL}/#organization` },
+            inLanguage: "en-IN",
+          },
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Grievance Redressal", path: "/grievance-redressal" },
+          ]),
+        ],
+      }}
+    />
     <ContentPage
       title="Grievance Redressal"
       intro="Official grievance redressal mechanism and escalation matrix for InstantRupiya under Aarsh Fincon Limited (RBI-Registered NBFC)."
@@ -69,5 +89,6 @@ function Page() {
         </p>
       </InfoBlock>
     </ContentPage>
+    </>
   );
 }

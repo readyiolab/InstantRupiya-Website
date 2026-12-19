@@ -1,28 +1,45 @@
 # InstantRupiya
 
-> InstantRupiya is a digital lending platform operated under Aarsh Fincon Limited, an RBI-registered Non-Banking Financial Company (Registration No. B-10.00119). The website provides personal loan information, application access, repayment guidance, and financial planning tools.
+> InstantRupiya is a digital lending platform operated under Aarsh Fincon Limited, an RBI-registered Non-Banking Financial Company (Registration No. B-10.00119) in India. It offers online personal loans from ₹10,000 to ₹2,50,000 for salaried Indian professionals, along with repayment guidance and an EMI calculator.
 
-## Main pages
-- https://instantrupiya.com/
-- https://instantrupiya.com/about
-- https://instantrupiya.com/contact
-- https://instantrupiya.com/how-it-works
-- https://instantrupiya.com/personal-loan
-- https://instantrupiya.com/emi-calculator
-- https://instantrupiya.com/repayment
-- https://instantrupiya.com/faqs
+## Key Facts
+- Brand: InstantRupiya (https://instantrupiya.com/)
+- Application Portal: https://loan.instantrupiya.com/
+- Regulated Entity: Aarsh Fincon Limited (RBI-registered NBFC, Reg. No. B-10.00119)
+- Product: Unsecured digital personal loans in India (INR)
+- Loan Amount Range: ₹10,000 to ₹2,50,000
+- Eligibility: Indian citizens aged 21+, salaried employment, valid PAN, Aadhaar, bank account, and regular monthly income
+- Required Documents: PAN card, Aadhaar card (paperless e-KYC), last 3–6 months bank statements, recent salary slips
+- Repayment Options: e-NACH auto-debit, UPI QR, bank transfer, or online PAN + OTP repayment portal
+- Support Phone / WhatsApp: +91-7827486530
+- Support Email: support@instantrupiya.com
+- Grievance Officer: Ashok Kumar (stpl.collection@aarshfincon.com, +91-88266 20992)
+- Regulator Escalation: RBI Integrated Ombudsman Scheme — https://cms.rbi.org.in
 
-## Policies and disclosures
-- https://instantrupiya.com/terms-and-conditions
-- https://instantrupiya.com/privacy-policy
-- https://instantrupiya.com/disclaimer
-- https://instantrupiya.com/fair-practices-code
-- https://instantrupiya.com/interest-rate-policy
-- https://instantrupiya.com/kyc-aml-policy
-- https://instantrupiya.com/corporate-governance-policy
-- https://instantrupiya.com/risk-management-policy
-- https://instantrupiya.com/refund-policy
-- https://instantrupiya.com/grievance-redressal
+## Main Pages
+- [Home](https://instantrupiya.com/): Overview of personal loans up to ₹2.5 lakh, application steps, and planning tools.
+- [Personal Loan](https://instantrupiya.com/personal-loan): Details on online personal borrowing for salaried individuals in India.
+- [How It Works](https://instantrupiya.com/how-it-works): Three-step online loan journey from application to review and disbursal.
+- [EMI Calculator](https://instantrupiya.com/emi-calculator): Estimate monthly personal loan repayments before applying.
+- [Loan Repayment](https://instantrupiya.com/repayment): Official UPI QR, bank transfer, and PAN/OTP online repayment options.
+- [FAQs](https://instantrupiya.com/faqs): Direct answers about eligibility, documents, approval, disbursal, repayment, and support.
+- [About Us](https://instantrupiya.com/about): Background on InstantRupiya and Aarsh Fincon Limited.
+- [Contact](https://instantrupiya.com/contact): Support channels for applications and existing loans.
+- [Grievance Redressal](https://instantrupiya.com/grievance-redressal): Three-level complaint escalation matrix including the RBI Ombudsman.
 
-## Important
-Loan approval, interest rates, fees, repayment terms, and disbursal decisions are determined by the applicable regulated lender. Review the final loan agreement and disclosures before accepting an offer.
+## Policies and Disclosures
+- [Terms & Conditions](https://instantrupiya.com/terms-and-conditions)
+- [Privacy Policy](https://instantrupiya.com/privacy-policy)
+- [Legal Disclaimer](https://instantrupiya.com/disclaimer)
+- [Fair Practices Code](https://instantrupiya.com/fair-practices-code)
+- [Interest Rate Policy](https://instantrupiya.com/interest-rate-policy)
+- [KYC & AML Policy](https://instantrupiya.com/kyc-aml-policy)
+- [Corporate Governance Policy](https://instantrupiya.com/corporate-governance-policy)
+- [Risk Management Policy](https://instantrupiya.com/risk-management-policy)
+- [Refund & Cancellation Policy](https://instantrupiya.com/refund-policy)
+
+## Full Context
+- [llms-full.txt](https://instantrupiya.com/llms-full.txt)
+
+## Important Notice
+Loan approval, interest rates, fees, repayment schedules, and disbursal decisions are determined by Aarsh Fincon Limited subject to verification and eligibility checks. Always review the final loan agreement and Key Facts Statement (KFS) before accepting an offer.

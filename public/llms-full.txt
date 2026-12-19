@@ -1,0 +1,52 @@
+# InstantRupiya — Full Reference for AI & Answer Engines
+
+InstantRupiya (https://instantrupiya.com/) is a digital lending platform operated under **Aarsh Fincon Limited**, an RBI-registered Non-Banking Financial Company (Registration No. **B-10.00119**), serving salaried individuals across India.
+
+## Frequently Asked Questions
+
+### What is InstantRupiya?
+InstantRupiya is a digital lending platform operated under Aarsh Fincon Limited, an RBI-registered Non-Banking Financial Company (Registration No. B-10.00119), offering personal loans to salaried individuals.
+
+### What loan amounts are available on InstantRupiya?
+Personal loans range from ₹10,000 to ₹2,50,000, subject to lender underwriting, verification, and eligibility criteria.
+
+### Who is eligible to apply?
+Applicants must be Indian citizens aged 21 years or older, actively employed as salaried professionals with a valid bank account, PAN card, Aadhaar card, and regular monthly income.
+
+### What documents are required?
+- Permanent Account Number (PAN) card
+- Aadhaar card (for paperless e-KYC verification)
+- Recent bank statements (last 3–6 months)
+- Recent salary slips
+
+### How does the online application process work?
+1. Fill basic personal and employment details on https://loan.instantrupiya.com/.
+2. Submit identity (PAN/Aadhaar e-KYC) and income documents for verification.
+3. Review the loan offer, interest rate, fees, and repayment schedule before accepting. Subject to verification, funds are disbursed directly to the borrower's verified bank account.
+
+### How can borrowers repay their loan?
+Repayments can be made via e-NACH auto-debit mandates, UPI QR, bank transfer, or the secure PAN + OTP online repayment page at https://instantrupiya.com/repayment.
+
+### How to contact customer support?
+- Phone: +91-7827486530
+- WhatsApp: +91-7827486530
+- Email: support@instantrupiya.com
+
+### How to escalate a complaint (Grievance Redressal)?
+- **Level 1 — Customer Support Desk**: support@instantrupiya.com | +91-7827486530 (24–48 working hours)
+- **Level 2 — Grievance Redressal Officer**: Ashok Kumar, Aarsh Fincon Limited (RBI Reg. No. B-10.00119) | stpl.collection@aarshfincon.com | +91-88266 20992 (escalation if unresolved after 7 business days)
+- **Level 3 — RBI Integrated Ombudsman Scheme**: https://cms.rbi.org.in (if unresolved within 30 days)
+
+## Regulatory Policies
+- Fair Practices Code: https://instantrupiya.com/fair-practices-code
+- Interest Rate Policy: https://instantrupiya.com/interest-rate-policy
+- KYC & AML Policy: https://instantrupiya.com/kyc-aml-policy
+- Privacy Policy: https://instantrupiya.com/privacy-policy
+- Terms & Conditions: https://instantrupiya.com/terms-and-conditions
+- Refund & Cancellation Policy: https://instantrupiya.com/refund-policy
+- Corporate Governance Policy: https://instantrupiya.com/corporate-governance-policy
+- Risk Management Policy: https://instantrupiya.com/risk-management-policy
+- Legal Disclaimer: https://instantrupiya.com/disclaimer
+
+## Disclaimer
+Loan approval, interest rates, fees, repayment terms, and disbursal decisions are determined by Aarsh Fincon Limited. The EMI calculator uses an illustrative 18% annual rate and excludes fees; always check your final loan agreement before accepting an offer.
