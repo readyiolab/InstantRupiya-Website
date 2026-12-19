@@ -84,6 +84,7 @@ export const Route = createRootRoute({
       { name: "description", content: "InstantRupiya is a digital lending platform operated under Aarsh Fincon Limited, an RBI-registered NBFC. Explore personal loan information, repayment guidance and planning tools." },
       { name: "author", content: "InstantRupiya" },
       { name: "robots", content: "index, follow" },
+      { name: "google-site-verification", content: "vZQS0xw1Ez7hSSv4k0CHYXWOr2Rb_Wcy3FvjEAI6neI" },
       { property: "og:type", content: "website" },
       { property: "og:site_name", content: "InstantRupiya" },
       { name: "twitter:card", content: "summary_large_image" },
