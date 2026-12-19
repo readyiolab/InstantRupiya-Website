@@ -4,13 +4,18 @@ const API_BASE =
 
 type ApiEnvelope<T> = { status: number; message?: string; data?: T };
 
-async function postJson<T>(path: string, body: Record<string, unknown>, token?: string | null) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+async function requestJson<T>(
+  method: "GET" | "POST",
+  path: string,
+  { body, token }: { body?: Record<string, unknown>; token?: string | null } = {}
+) {
+  const headers: Record<string, string> = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
+    method,
     headers,
-    body: JSON.stringify(body),
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
   const json = (await res.json().catch(() => ({}))) as ApiEnvelope<T>;
   if (!res.ok || json.status !== 1) {
@@ -19,16 +24,11 @@ async function postJson<T>(path: string, body: Record<string, unknown>, token?: 
   return json.data as T;
 }
 
-async function getJson<T>(path: string, token?: string | null) {
-  const headers: Record<string, string> = {};
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${API_BASE}${path}`, { method: "GET", headers });
-  const json = (await res.json().catch(() => ({}))) as ApiEnvelope<T>;
-  if (!res.ok || json.status !== 1) {
-    throw new Error(json.message || `Request failed (${res.status})`);
-  }
-  return json.data as T;
-}
+const postJson = <T,>(path: string, body: Record<string, unknown>, token?: string | null) =>
+  requestJson<T>("POST", path, { body, token });
+
+const getJson = <T,>(path: string, token?: string | null) =>
+  requestJson<T>("GET", path, { token });
 
 export type CompanyPaymentInfo = {
   bankName: string;
