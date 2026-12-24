@@ -40,7 +40,7 @@ export function pageHead(title: string, description: string, pathname?: string) 
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/(^-|-$)/g, "")}`;
   const canonicalUrl = new URL(path, SITE_URL).toString();
-  const imageUrl = new URL("/logo.webp", SITE_URL).toString();
+  const imageUrl = new URL("/logo-festive.webp", SITE_URL).toString();
 
   return {
     meta: [

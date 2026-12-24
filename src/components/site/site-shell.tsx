@@ -19,7 +19,7 @@ import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetClose } from "@/com
 import { APPLICATION_URL } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
-const logoUrl = "/logo.png";
+const logoUrl = "/logo-festive.webp";
 
 const nav = [
   { to: "/personal-loan", label: "Personal Loan" },

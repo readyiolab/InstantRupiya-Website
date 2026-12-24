@@ -138,8 +138,8 @@ function RootComponent() {
               name: "InstantRupiya",
               legalName: "Aarsh Fincon Limited",
               url: SITE_URL,
-              logo: `${SITE_URL}/logo.webp`,
-              image: `${SITE_URL}/logo.webp`,
+              logo: `${SITE_URL}/logo-festive.webp`,
+              image: `${SITE_URL}/logo-festive.webp`,
               email: "support@instantrupiya.com",
               telephone: "+91-7827486530",
               areaServed: {
