@@ -37,6 +37,7 @@ export type CompanyPaymentInfo = {
   ifscCode: string;
   branchName: string;
   upiId: string;
+  onlinePaymentEnabled?: boolean;
 };
 
 export const publicRepaymentApi = {
@@ -78,5 +79,6 @@ export const publicRepaymentApi = {
       status: string;
       paidAt?: string;
       easebuzzId?: string;
+      utrNumber?: string | null;
     }>(`/public/repayment/receipt/${encodeURIComponent(txnid)}`, token),
 };
