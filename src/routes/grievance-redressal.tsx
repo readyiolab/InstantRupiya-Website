@@ -61,7 +61,7 @@ function Page() {
         </p>
         <div className="mt-3 rounded-lg border bg-accent/40 p-4 text-sm space-y-1">
           <p><strong>Email:</strong> <a href="mailto:support@instantrupiya.com" className="text-primary underline">support@instantrupiya.com</a></p>
-          <p><strong>Helpline:</strong> <a href="tel:+917827486530" className="text-primary underline">+91-7827486530</a></p>
+          <p><strong>Helpline:</strong> <a href="tel:+919119134320" className="text-primary underline">+91-9119134320</a></p>
           <p><strong>Response Turnaround Time:</strong> 24 to 48 working hours</p>
         </div>
       </InfoBlock>

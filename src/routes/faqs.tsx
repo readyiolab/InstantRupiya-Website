@@ -38,7 +38,7 @@ const faqs = [
   {
     question: "Who can I contact for questions or support?",
     answer:
-      "Contact support by phone at +91-7827486530, email support@instantrupiya.com, or WhatsApp at +91-7827486530.",
+      "Contact support by phone at +91-9119134320, email support@instantrupiya.com, or WhatsApp at +91-9119134320.",
   },
 ];
 
@@ -86,16 +86,16 @@ function Page() {
         <InfoBlock title={faqs[5].question}>
           <p>
             Contact our customer support desk by phone at{" "}
-            <a href="tel:+917827486530" className="font-medium text-primary underline">
-              +91-7827486530
+            <a href="tel:+919119134320" className="font-medium text-primary underline">
+              +91-9119134320
             </a>
             , email{" "}
             <a href="mailto:support@instantrupiya.com" className="font-medium text-primary underline">
               support@instantrupiya.com
             </a>
             , or WhatsApp{" "}
-            <a href="https://wa.me/917827486530" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">
-              WhatsApp (+91-7827486530)
+            <a href="https://wa.me/919119134320" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">
+              WhatsApp (+91-9119134320)
             </a>.
           </p>
         </InfoBlock>

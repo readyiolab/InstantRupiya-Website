@@ -302,13 +302,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
                     <p className="text-muted-foreground">Aarsh Fincon Limited (Reg. No. B-10.00119)</p>
                     <div className="pt-1 flex flex-wrap gap-3 text-xs">
                       <a
-                        href="tel:+917827486530"
+                        href="tel:+919119134320"
                         className="inline-flex items-center gap-1 font-semibold text-secondary hover:text-primary"
                       >
-                        <Phone size={12} className="text-primary shrink-0" /> +91-7827486530
+                        <Phone size={12} className="text-primary shrink-0" /> +91-9119134320
                       </a>
                       <a
-                        href="https://wa.me/917827486530"
+                        href="https://wa.me/919119134320"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 font-semibold text-green-600 hover:text-green-700"
@@ -404,7 +404,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
               Empowering your financial journey with cutting-edge technology and expert insights.
             </span>
             <a
-              href="https://wa.me/917827486530"
+              href="https://wa.me/919119134320"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 rounded-full bg-green-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-green-500 shadow-sm"
@@ -467,11 +467,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
         <div className="lg:col-span-3">
           <h4 className="font-bold text-sm tracking-wide text-white uppercase">Contact Us</h4>
           <div className="mt-4 space-y-3 text-sm">
-            <a href="tel:+917827486530" className="flex items-center gap-2.5 opacity-85 hover:opacity-100 hover:text-primary transition-colors">
+            <a href="tel:+919119134320" className="flex items-center gap-2.5 opacity-85 hover:opacity-100 hover:text-primary transition-colors">
               <Phone size={15} className="text-primary shrink-0" />
-              <span>+91-7827486530</span>
+              <span>+91-9119134320</span>
             </a>
-            <a href="https://wa.me/917827486530" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 opacity-85 hover:opacity-100 hover:text-primary transition-colors">
+            <a href="https://wa.me/919119134320" target="_blank" rel="noopener noreferrer" className="flex items-center gap-2.5 opacity-85 hover:opacity-100 hover:text-primary transition-colors">
               <MessageCircle size={15} className="text-green-500 shrink-0" />
               <span>Chat on WhatsApp</span>
             </a>

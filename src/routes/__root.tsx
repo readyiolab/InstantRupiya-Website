@@ -141,7 +141,7 @@ function RootComponent() {
               logo: `${SITE_URL}/logo-festive.webp`,
               image: `${SITE_URL}/logo-festive.webp`,
               email: "support@instantrupiya.com",
-              telephone: "+91-7827486530",
+              telephone: "+91-9119134320",
               areaServed: {
                 "@type": "Country",
                 name: "India",
@@ -158,7 +158,7 @@ function RootComponent() {
                 {
                   "@type": "ContactPoint",
                   contactType: "customer support",
-                  telephone: "+91-7827486530",
+                  telephone: "+91-9119134320",
                   email: "support@instantrupiya.com",
                   areaServed: "IN",
                   availableLanguage: ["en", "hi"],

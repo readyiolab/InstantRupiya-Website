@@ -194,14 +194,14 @@ function Page() {
                 <span>support@instantrupiya.com</span>
               </a>
               <a
-                href="tel:+917827486530"
+                href="tel:+919119134320"
                 className="flex items-center gap-2 font-medium text-secondary hover:text-primary transition-colors"
               >
                 <Phone className="h-3.5 w-3.5 shrink-0 text-primary" />
-                <span>+91-7827486530</span>
+                <span>+91-9119134320</span>
               </a>
               <a
-                href="https://wa.me/917827486530"
+                href="https://wa.me/919119134320"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-2 font-medium text-secondary hover:text-primary transition-colors"
@@ -582,8 +582,8 @@ function Page() {
                 </div>
                 <div>
                   <span className="text-muted-foreground">Helpline:</span>{" "}
-                  <a href="tel:+917827486530" className="font-medium text-primary underline">
-                    +91-7827486530
+                  <a href="tel:+919119134320" className="font-medium text-primary underline">
+                    +91-9119134320
                   </a>
                 </div>
               </div>
